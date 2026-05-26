@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>실시간 다문화 수업 번역기 (한국어 - 몽골어)</title>
+    <!-- 폰트 적용 (한국어, 몽골어) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS (디자인 프레임워크) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #000000;
+        }
+        /* 스크롤바 디자인 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1f2937; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4b5563; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6b7280; 
+        }
+        .interim-text {
+            color: #9ca3af;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body class="h-screen w-full flex flex-col overflow-hidden bg-black text-gray-100">
+
+    <!-- 상단 컨트롤바 -->
+    <header class="bg-gray-900 shadow-sm border-b border-gray-800 px-6 py-4 flex flex-wrap justify-between items-center z-10 gap-4">
+        <div class="flex items-center gap-3">
+            <div class="bg-blue-600 text-white p-2 rounded-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold text-white">다문화 교실 실시간 자막</h1>
+                <p class="text-sm text-gray-400">한국어(Korean) ➔ 몽골어, 베트남어, 영어</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <div id="status-indicator" class="flex items-center gap-2 mr-4 px-3 py-1 rounded-full bg-gray-800 text-gray-300 text-sm font-medium border border-gray-700">
+                <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-gray-400"></span>
+                <span id="status-text">대기 중</span>
+            </div>
+
+            <button id="start-btn" class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-medium transition-colors shadow-sm border border-blue-700">
+                <span>🎤</span> 마이크 켜기
+            </button>
+            <button id="stop-btn" class="hidden flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-5 py-2.5 rounded-lg font-medium transition-colors shadow-sm border border-red-700">
+                <span>🛑</span> 중지
+            </button>
+            <button id="clear-btn" class="flex items-center gap-2 bg-gray-800 hover:bg-gray-700 text-gray-300 px-4 py-2.5 rounded-lg font-medium transition-colors shadow-sm border border-gray-700">
+                <span>🗑️</span> 화면 지우기
+            </button>
+        </div>
+    </header>
+
+    <!-- 스플릿 스크린 메인 영역 (4분할 격자 배치) -->
+    <main class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-black overflow-y-auto">
+        
+        <!-- 1. 한국어 화면 -->
+        <section class="flex flex-col bg-gray-900 rounded-xl shadow-sm border border-gray-800 overflow-hidden min-h-[300px]">
+            <div class="bg-blue-600 px-5 py-3 border-b border-blue-700">
+                <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                    🇰🇷 한국어 (선생님 설명)
+                </h2>
+            </div>
+            <div id="ko-container" class="flex-1 p-5 overflow-y-auto space-y-3">
+                <div class="text-center text-gray-500 text-sm mt-10" id="ko-placeholder">
+                    마이크를 켜고 말씀하시면 이곳에 한국어가 표시됩니다.
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. 몽골어 화면 -->
+        <section class="flex flex-col bg-gray-900 rounded-xl shadow-sm border border-gray-800 overflow-hidden min-h-[300px]">
+            <div class="bg-yellow-500 px-5 py-3 border-b border-yellow-600">
+                <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                    🇲🇳 Монгол (Монгол орчуулга)
+                </h2>
+            </div>
+            <div id="mn-container" class="flex-1 p-5 overflow-y-auto space-y-3">
+                <div class="text-center text-gray-500 text-sm mt-10" id="mn-placeholder">
+                    Энд монгол орчуулга гарах болно.
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 베트남어 화면 -->
+        <section class="flex flex-col bg-gray-900 rounded-xl shadow-sm border border-gray-800 overflow-hidden min-h-[300px]">
+            <div class="bg-green-600 px-5 py-3 border-b border-green-700">
+                <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                    🇻🇳 Tiếng Việt (Bản dịch)
+                </h2>
+            </div>
+            <div id="vi-container" class="flex-1 p-5 overflow-y-auto space-y-3">
+                <div class="text-center text-gray-500 text-sm mt-10" id="vi-placeholder">
+                    Bản dịch tiếng Việt sẽ xuất hiện ở đây.
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. 영어 화면 -->
+        <section class="flex flex-col bg-gray-900 rounded-xl shadow-sm border border-gray-800 overflow-hidden min-h-[300px]">
+            <div class="bg-purple-600 px-5 py-3 border-b border-purple-700">
+                <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                    🇺🇸 English (Translation)
+                </h2>
+            </div>
+            <div id="en-container" class="flex-1 p-5 overflow-y-auto space-y-3">
+                <div class="text-center text-gray-500 text-sm mt-10" id="en-placeholder">
+                    The English translation will appear here.
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // DOM 요소
+        const startBtn = document.getElementById('start-btn');
+        const stopBtn = document.getElementById('stop-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        
+        const koContainer = document.getElementById('ko-container');
+        const mnContainer = document.getElementById('mn-container');
+        const viContainer = document.getElementById('vi-container');
+        const enContainer = document.getElementById('en-container');
+        
+        const statusDot = document.getElementById('status-dot');
+        const statusText = document.getElementById('status-text');
+        
+        const koPlaceholder = document.getElementById('ko-placeholder');
+        const mnPlaceholder = document.getElementById('mn-placeholder');
+        const viPlaceholder = document.getElementById('vi-placeholder');
+        const enPlaceholder = document.getElementById('en-placeholder');
+
+        let isListening = false;
+        let recognition;
+        let currentInterimBox = null;
+
+        // Web Speech API 지원 확인
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        if (!SpeechRecognition) {
+            alert("현재 브라우저는 음성 인식을 지원하지 않습니다. 구글 크롬(Google Chrome)을 사용해주세요.");
+            startBtn.disabled = true;
+        } else {
+            recognition = new SpeechRecognition();
+            recognition.continuous = true; // 끊기지 않고 계속 듣기
+            recognition.interimResults = true; // 말하는 도중의 결과도 표시
+            recognition.lang = 'ko-KR'; // 인식 언어 설정: 한국어
+
+            // 음성 인식 시작 이벤트
+            recognition.onstart = () => {
+                isListening = true;
+                startBtn.classList.add('hidden');
+                stopBtn.classList.remove('hidden');
+                statusDot.classList.replace('bg-gray-400', 'bg-red-500');
+                statusDot.classList.add('animate-pulse');
+                statusText.textContent = "듣는 중...";
+                
+                if(koPlaceholder) koPlaceholder.style.display = 'none';
+                if(mnPlaceholder) mnPlaceholder.style.display = 'none';
+                if(viPlaceholder) viPlaceholder.style.display = 'none';
+                if(enPlaceholder) enPlaceholder.style.display = 'none';
+            };
+
+            // 음성 인식 결과 이벤트 (가장 중요)
+            recognition.onresult = async (event) => {
+                let interimTranscript = '';
+                let finalTranscript = '';
+
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    if (event.results[i].isFinal) {
+                        finalTranscript += event.results[i][0].transcript;
+                    } else {
+                        interimTranscript += event.results[i][0].transcript;
+                    }
+                }
+
+                // 1. 임시 결과 표시 (말하는 중)
+                if (interimTranscript !== '') {
+                    if (!currentInterimBox) {
+                        currentInterimBox = createTextBox('', true);
+                        koContainer.appendChild(currentInterimBox);
+                    }
+                    currentInterimBox.textContent = interimTranscript;
+                    scrollToBottom(koContainer);
+                }
+
+                // 2. 최종 결과 표시 및 번역 (문장이 끝났을 때)
+                if (finalTranscript !== '') {
+                    if (currentInterimBox) {
+                        currentInterimBox.remove();
+                        currentInterimBox = null;
+                    }
+
+                    // 한국어 텍스트 박스 추가
+                    const koBox = createTextBox(finalTranscript, false, 'ko');
+                    koContainer.appendChild(koBox);
+                    scrollToBottom(koContainer);
+
+                    // 번역 중 표시를 위한 임시 다국어 박스 추가
+                    const mnBox = createTextBox('Орчуулж байна...', true, 'mn');
+                    mnContainer.appendChild(mnBox);
+                    scrollToBottom(mnContainer);
+
+                    const viBox = createTextBox('Đang dịch...', true, 'vi');
+                    viContainer.appendChild(viBox);
+                    scrollToBottom(viContainer);
+
+                    const enBox = createTextBox('Translating...', true, 'en');
+                    enContainer.appendChild(enBox);
+                    scrollToBottom(enContainer);
+
+                    // 몽골어, 베트남어, 영어 동시 번역 요청 (병렬 처리로 속도 향상)
+                    Promise.all([
+                        translateText(finalTranscript, 'ko|mn'),
+                        translateText(finalTranscript, 'ko|vi'),
+                        translateText(finalTranscript, 'ko|en')
+                    ]).then(([mnText, viText, enText]) => {
+                        // 몽골어 업데이트
+                        updateTranslatedBox(mnBox, mnText, 'amber');
+                        scrollToBottom(mnContainer);
+                        
+                        // 베트남어 업데이트
+                        updateTranslatedBox(viBox, viText, 'green');
+                        scrollToBottom(viContainer);
+                        
+                        // 영어 업데이트
+                        updateTranslatedBox(enBox, enText, 'indigo');
+                        scrollToBottom(enContainer);
+                    });
+                }
+            };
+
+            // 에러 처리
+            recognition.onerror = (event) => {
+                console.error("음성 인식 오류:", event.error);
+                if (event.error === 'not-allowed') {
+                    alert("마이크 사용 권한이 필요합니다. 브라우저 설정에서 마이크를 허용해주세요.");
+                    stopRecognition();
+                }
+            };
+
+            // 종료 시 자동 재시작 (끊김 방지)
+            recognition.onend = () => {
+                if (isListening) {
+                    try {
+                        recognition.start();
+                    } catch (e) {
+                        console.error("재시작 실패", e);
+                    }
+                } else {
+                    updateStatusStopped();
+                }
+            };
+        }
+
+        // --- 함수 모음 ---
+
+        function stopRecognition() {
+            isListening = false;
+            if (recognition) recognition.stop();
+            updateStatusStopped();
+        }
+
+        function updateStatusStopped() {
+            startBtn.classList.remove('hidden');
+            stopBtn.classList.add('hidden');
+            statusDot.classList.replace('bg-red-500', 'bg-gray-400');
+            statusDot.classList.remove('animate-pulse');
+            statusText.textContent = "대기 중";
+            if (currentInterimBox) {
+                currentInterimBox.remove();
+                currentInterimBox = null;
+            }
+        }
+
+        // 채팅 말풍선(텍스트 박스) 생성 함수
+        function createTextBox(text, isInterim = false, lang = 'ko') {
+            const div = document.createElement('div');
+            div.className = 'p-4 rounded-xl text-lg w-full break-keep leading-relaxed ';
+            
+            if (isInterim) {
+                div.className += 'interim-text text-gray-400 bg-transparent';
+            } else {
+                if(lang === 'ko') {
+                    div.className += 'text-white bg-gray-800 border border-gray-700 shadow-sm';
+                } else {
+                    div.className += 'text-white bg-gray-800 border border-gray-700 shadow-sm font-semibold';
+                }
+            }
+            div.textContent = text;
+            return div;
+        }
+
+        // 번역 완료 후 텍스트 박스 테마(색상) 업데이트 함수
+        function updateTranslatedBox(boxElement, text, themeColor) {
+            boxElement.classList.remove('interim-text', 'text-gray-400', 'bg-transparent');
+            boxElement.classList.add('text-white', 'bg-gray-800', 'border', 'shadow-sm', 'font-semibold');
+            
+            if (themeColor === 'amber') boxElement.classList.add('border-yellow-500/50');
+            else if (themeColor === 'green') boxElement.classList.add('border-green-500/50');
+            else if (themeColor === 'indigo') boxElement.classList.add('border-purple-500/50');
+            
+            boxElement.textContent = text;
+        }
+
+        // 항상 스크롤 맨 아래로 유지
+        function scrollToBottom(element) {
+            element.scrollTop = element.scrollHeight;
+        }
+
+        // 범용 번역 API 호출 (MyMemory 무료 API 사용)
+        async function translateText(text, langpair) {
+            try {
+                const response = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${langpair}`);
+                const data = await response.json();
+                
+                if (data && data.responseData && data.responseData.translatedText) {
+                    if(data.responseData.translatedText === text) {
+                        return "[번역 실패] " + text;
+                    }
+                    return data.responseData.translatedText;
+                }
+                return "[번역 오류]";
+            } catch (error) {
+                console.error("번역 API 호출 실패:", error);
+                return "[네트워크 오류]";
+            }
+        }
+
+        // --- 버튼 이벤트 리스너 ---
+        
+        startBtn.addEventListener('click', () => {
+            try {
+                recognition.start();
+            } catch(e) {
+                console.log(e);
+            }
+        });
+
+        stopBtn.addEventListener('click', stopRecognition);
+
+        clearBtn.addEventListener('click', () => {
+            if(confirm('화면의 모든 텍스트를 지우시겠습니까?')) {
+                koContainer.innerHTML = '';
+                mnContainer.innerHTML = '';
+                viContainer.innerHTML = '';
+                enContainer.innerHTML = '';
+                
+                if(!isListening) {
+                    if(koPlaceholder) koContainer.appendChild(koPlaceholder);
+                    if(mnPlaceholder) mnContainer.appendChild(mnPlaceholder);
+                    if(viPlaceholder) viContainer.appendChild(viPlaceholder);
+                    if(enPlaceholder) enContainer.appendChild(enPlaceholder);
+                    
+                    if(koPlaceholder) koPlaceholder.style.display = 'block';
+                    if(mnPlaceholder) mnPlaceholder.style.display = 'block';
+                    if(viPlaceholder) viPlaceholder.style.display = 'block';
+                    if(enPlaceholder) enPlaceholder.style.display = 'block';
+                }
+            }
+        });
+
+    </script>
+</body>
+</html>
